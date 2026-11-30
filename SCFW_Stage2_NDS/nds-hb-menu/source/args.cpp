@@ -40,12 +40,19 @@ static constexpr auto EXT_EXT = ".ext"sv;
 static constexpr auto EXT_DIR = "/nds"sv;
 static constexpr auto SEPARATORS = "\n\r\t "sv;
 
+static const vector<string> EXE_EXTS = {".nds", ".srl", ".srldr"};
+
 /* Checks if s1 ends with s2, ignoring case.
    Returns true if it does, false otherwise.
  */
 static bool strCaseEnd(std::string_view s1, std::string_view s2) {
 	return (s1.size() >= s2.size() &&
 			strcasecmp(s1.data() + s1.size() - s2.size(), s2.data()) == 0);
+}
+
+static bool strCaseEnd(const string& str, const vector<string>& set) {
+	for (auto s : set) if (strCaseEnd(str, s)) return true;
+	return false;
 }
 
 /* Parses the contents of the file given by filename into argarray. Arguments
@@ -206,7 +213,7 @@ static bool toExtPath(std::string_view dataFilePath, std::string& extFilePath) {
 }
 
 bool argsNdsPath(std::string_view filePath, std::string& ndsPath) {
-	if(strCaseEnd(filePath, NDS_EXT)) {
+	if(strCaseEnd(filePath, EXE_EXTS)) {
 		ndsPath = filePath;
 		return true;
 	} else	if(strCaseEnd(filePath, ARG_EXT)) {
@@ -232,7 +239,7 @@ bool argsFillArray(std::string_view filePath, std::vector<std::string>& argarray
 	// Ensure argarray is empty
 	argarray.clear();
 
-	if(strCaseEnd(filePath, NDS_EXT)) {
+	if(strCaseEnd(filePath, EXE_EXTS)) {
 		std::string absPath;
 		if(!toAbsPath(filePath, {}, absPath)) {
 			return false;
@@ -275,12 +282,16 @@ bool argsFillArray(std::string_view filePath, std::vector<std::string>& argarray
 		argarray.push_back(std::move(absPath));
 	}
 
-	return argarray.size() > 0 && strCaseEnd(argarray[0], NDS_EXT);
+	return argarray.size() > 0 && strCaseEnd(argarray[0], EXE_EXTS);
 }
 
 std::vector<std::string> argsGetExtensionList() {
+	std::vector<string> extensionList;
+
 	// Always supported files: NDS binaries and predefined argument lists
-	std::vector extensionList{std::string{NDS_EXT},std::string{ARG_EXT}};
+	for (auto e : EXE_EXTS)
+		extensionList.push_back(e);
+	extensionList.push_back(ARG_EXT);
 
 	// Get a list of extension files: argument lists associated with a file type
 	auto* dir = opendir(EXT_DIR.data());
